@@ -5178,12 +5178,12 @@ return ((function(){const __b=(function slTrnAgenda(api) {
   const head = g.col(stage, X, g.top, wide ? W * 0.36 : W - X * 2, 0, 'flex-start', u * 0.024);
   const kick = g.pill(head, KICKER), title = g.title(head, TITLE, wide ? u * 0.078 : u * 0.07), lead = g.body(head, LEAD, u * 0.028);
   const hb = g.top + head.offsetHeight;
-  // 세로 노선 (가운데쯤에서 45°로 한 번 비켜 감)
-  const xL = wide ? W * 0.47 : X + u * 0.05, jog = u * 0.06, y0 = wide ? g.top + u * 0.03 : hb + u * 0.08, y1 = g.bottom - u * 0.02;
+  // 세로 노선: 아래(출발역)에서 위(종착역)로 올라감, 가운데쯤에서 45°로 한 번 비켜 감
+  const xL = wide ? W * 0.47 : X + u * 0.05, jog = u * 0.06, y0 = wide ? g.top + u * 0.04 : hb + u * 0.08, y1 = g.bottom - u * 0.05;
   const gapY = n > 1 ? (y1 - y0) / (n - 1) : 0, jAt = n > 2 ? Math.floor((n - 1) / 2) : -1;
-  const sy = LIST.map((it, i) => y0 + gapY * i), sx = LIST.map((it, i) => xL + (jAt >= 0 && i > jAt ? jog : 0));
-  const pts = [[xL, y0 - u * 0.06]];
-  if (jAt >= 0) { const ym = (sy[jAt] + sy[jAt + 1]) / 2; pts.push([xL, ym - jog / 2], [xL + jog, ym + jog / 2]); }
+  const sy = LIST.map((it, i) => y1 - gapY * i), sx = LIST.map((it, i) => xL + (jAt >= 0 && i > jAt ? jog : 0));
+  const pts = [[xL, y1 + u * 0.06]];
+  if (jAt >= 0) { const ym = (sy[jAt] + sy[jAt + 1]) / 2; pts.push([xL, ym + jog / 2], [xL + jog, ym - jog / 2]); }
   pts.push([sx[n - 1], sy[n - 1]]);
   const R = g.route(pts), plan = g.plan(svg, R), line = g.line(svg, R, g.A);
   const S = LIST.map((it, i) => R.sOf(sx[i], sy[i]));
@@ -23668,8 +23668,10 @@ return (function slJrAgenda(api) {
   const cb = col.offsetTop + col.offsetHeight;
   const R = side ? { x: W * 0.49, y: g.top + u * 0.01, w: W - X - W * 0.49, h: g.bottom - g.top - u * 0.01 } : { x: X + u * 0.03, y: cb + u * 0.07, w: W - X * 2 - u * 0.03, h: g.bottom - cb - u * 0.07 };
   const r = Math.min(u * 0.021, R.h / n * 0.2), hd = r * 1.66;
-  const stops = ITEMS_.map((_, i) => [R.x + r + (i % 2 ? R.w * 0.13 : R.w * 0.02), R.y + R.h * (i + 0.5) / n + hd]);
-  const S = side ? [R.x - R.w * 0.1, R.y + u * 0.005] : [R.x + R.w * 0.34, R.y - u * 0.02];
+  // 아래(서울역)에서 위(유럽)로 올라감: 출발 표시가 맨 아래, 1번이 그 위, 마지막 정거장이 맨 위
+  const sY = side ? R.y + R.h - u * 0.05 : R.y + R.h + u * 0.02, yT = R.y + R.h * 0.5 / n, yB = sY - u * 0.09 - hd;
+  const stops = ITEMS_.map((_, i) => [R.x + r + (i % 2 ? R.w * 0.13 : R.w * 0.02), (n > 1 ? yB - (yB - yT) * i / (n - 1) : yB) + hd]);
+  const S = side ? [R.x - R.w * 0.1, sY] : [R.x + R.w * 0.34, sY];
   const legs = stops.map((p, i) => { const a = i ? stops[i - 1] : S; return [a, g.bend(a, p, (i % 2 ? -1 : 1) * u * 0.045), p]; });
   const route = g.route(world.el, legs), ring = g.ring(world.el, S[0], S[1], u * 0.026);
   const pins = stops.map((p, i) => g.pin(world.el, p[0], p[1], { r: r, label: String(i + 1), ping: i === n - 1 }));
@@ -23679,7 +23681,7 @@ return (function slJrAgenda(api) {
     if (String(it[1] || '').trim()) sk.fit(cd.line(it[1], `white-space:nowrap;font:500 ${u * 0.023}px/1.35 ${g.face};letter-spacing:-0.01em;color:${fg};opacity:.62;`), lw, 0.55);
     return { cd: cd, off: [r * 1.9, -hd - cd.h() / 2] };
   });
-  const steps = 1 + ITEMS_.length, pace = 0.95, open = g.view(R.x + R.w / 2, R.y + R.h * 0.4, 1.1), home = g.home();
+  const steps = 1 + ITEMS_.length, pace = 0.95, open = g.view(R.x + R.w / 2, R.y + R.h * 0.6, 1.1), home = g.home();
   const views = stops.map(p => g.view(p[0], p[1] - hd, 1.04));
   function frame(t) {
     const c = g.cue(t, steps, pace, LOOP), T0 = g.secs(c, 0);
